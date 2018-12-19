@@ -1,5 +1,9 @@
 Revision history for Perl extension Archive-Zip
 
+    - Do not load modules from unsafe directories in script/crc32
+      (PR #43, Nicolas R)
+    - Wrap undef and constants in C<> in POD (PR #40, Renee)
+
 1.68 Thr 12 Mar 2020
     - Switched to GitHub as issue tracker
     - Replaced references to Test::MockModule in
