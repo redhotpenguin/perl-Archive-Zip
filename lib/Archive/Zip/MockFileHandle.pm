@@ -10,7 +10,7 @@ use strict;
 use vars qw{$VERSION};
 
 BEGIN {
-    $VERSION = '1.69';
+    $VERSION = '1.70';
     $VERSION = eval $VERSION;
 }
 

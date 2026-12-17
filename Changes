@@ -1,5 +1,39 @@
 Revision history for Perl extension Archive-Zip
 
+1.70 Wed 16 Dec 2026
+    Security
+    - extractMember() and extractMemberWithoutPaths() called without a
+      local file name now refuse member names that are absolute or carry
+      a volume ("/etc/x", "//host/share/x", and on Windows "C:/x" or
+      "C:x"). In 1.68 and earlier, a crafted archive could use an
+      absolute member name to write to any path the process could write
+      to, despite the CVE-2018-10860 checks (CWE-22/CWE-36). 1.69 blocked
+      the Unix case only as a side effect of the PR #99 rewrite, and
+      still accepted absolute names inside the current directory and,
+      most likely, names on another Windows drive. Reported by Indra
+      Setiawan. CVE assignment requested through CPANSec.
+    - Added regression tests to t/25_traversal.t
+    - Documented the new check in extractMember(), and corrected AC_ERROR
+      to AZ_ERROR in the POD
+
+    Upgrade risks
+    - Code that relied on extractMember($member) writing a member with
+      an absolute stored name to that absolute path now gets AZ_ERROR.
+      Pass an explicit local name to extract such members on purpose.
+    - Member names that start with "/" or "\" are refused on every
+      platform, even where they would not be absolute.
+    - The Windows volume checks are covered by tests that run only on
+      Windows-like platforms (CI: Windows, Perl 5.24 to 5.32).
+    - extractTree() is unchanged: it already keeps absolute member names
+      under the destination.
+
+    AI assistance
+    - Claude Opus 5.5 (Anthropic), running in Claude Code under the
+      maintainer's direction, reproduced the report against 1.68 and
+      1.69, wrote the fix and the regression tests, checked that the
+      tests fail without the fix, and drafted this entry. The maintainer
+      reviewed the change before release.
+
 1.69 Wed 16 Dec 2026
     Bug fixes
     - Path-safety checks in extractTree() now apply only to the part of
