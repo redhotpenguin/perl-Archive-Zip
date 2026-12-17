@@ -15,7 +15,7 @@ use overload            ();
 use vars qw( $VERSION @ISA );
 
 BEGIN {
-    $VERSION = '1.69';
+    $VERSION = '1.70';
 
     require Exporter;
     @ISA = qw( Exporter );
@@ -1214,9 +1214,10 @@ member is used as the name of the extracted file or
 directory.
 If you pass C<$extractedName>, it should be in the local file
 system's format.
-If you do not pass C<$extractedName> and the internal filename traverses
-a parent directory or a symbolic link, the extraction will be aborted with
-C<AC_ERROR> for security reason.
+If you do not pass C<$extractedName> and the internal filename is absolute
+(for example F</etc/passwd>, or F<C:/x> on Windows), traverses a parent
+directory or a symbolic link, the extraction will be aborted with
+C<AZ_ERROR> for security reason.
 All necessary directories will be created. Returns C<AZ_OK>
 on success.
 
@@ -1235,7 +1236,7 @@ the internal filename of the member (minus paths) is used as
 the name of the extracted file or directory. Returns C<AZ_OK>
 on success.
 If you do not pass C<$extractedName> and the internal filename is equalled
-to a local symbolic link, the extraction will be aborted with C<AC_ERROR> for
+to a local symbolic link, the extraction will be aborted with C<AZ_ERROR> for
 security reason.
 
 =item addMember( $member )
@@ -1705,7 +1706,7 @@ a/x to f:\d\e\x
 a/b/c to f:\d\e\b\c and ignore ax/d/e and d/e
 
 If the path to the extracted file traverses a parent directory or a symbolic
-link, the extraction will be aborted with C<AC_ERROR> for security reason.
+link, the extraction will be aborted with C<AZ_ERROR> for security reason.
 Returns an error code or C<AZ_OK> if everything worked OK.
 
 =back

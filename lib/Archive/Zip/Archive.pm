@@ -14,7 +14,7 @@ use Encode qw(encode_utf8 decode_utf8);
 use vars qw( $VERSION @ISA );
 
 BEGIN {
-    $VERSION = '1.69';
+    $VERSION = '1.70';
     @ISA     = qw( Archive::Zip );
 }
 
@@ -221,6 +221,8 @@ sub extractMember {
         $dirName = File::Spec->catpath($volumeName, $dirName, '');
     } else {
         $name = $member->fileName();
+        if ((my $ret = _extractionNameIsRelative($name))
+            != AZ_OK) { return $ret; }
         if ((my $ret = _extractionNameIsSafe($name))
             != AZ_OK) { return $ret; }
         ($dirName = $name) =~ s{[^/]*$}{};
@@ -256,6 +258,8 @@ sub extractMemberWithoutPaths {
     unless ($name) {
         $name = $member->fileName();
         $name =~ s{.*/}{};    # strip off directories, if any
+        if ((my $ret = _extractionNameIsRelative($name))
+            != AZ_OK) { return $ret; }
         if ((my $ret = _extractionNameIsSafe($name))
             != AZ_OK) { return $ret; }
         $name = Archive::Zip::_asLocalName($name);
@@ -1163,6 +1167,25 @@ sub addTreeMatching {
     my $matcher =
       $pred ? sub { m{$pattern} && &$pred } : sub { m{$pattern} && -r };
     return $self->addTree($root, $dest, $matcher, $compressionLevel);
+}
+
+# Member names stored in a zip file must be relative (APPNOTE 4.4.17.1). When
+# extractMember() or extractMemberWithoutPaths() is called without a local
+# name, the member name is used as the output path, so refuse names that are
+# absolute or carry a volume (e.g. "/etc/passwd", "C:/x", "C:x",
+# "//server/share"). Otherwise a crafted archive could write anywhere the
+# process can write. extractTree() always prefixes the destination, so it does
+# not need this check.
+sub _extractionNameIsRelative {
+    my $name = shift;
+    my ($volume) = File::Spec->splitpath($name);
+    if (   $name =~ m{^[/\\]}
+        || File::Spec->file_name_is_absolute($name)
+        || (defined $volume && $volume ne '')) {
+        return _error(
+            "Could not extract $name safely: absolute paths are not allowed");
+    }
+    return AZ_OK;
 }
 
 # Checks that a path is "safe" to extract, in the following senses:
