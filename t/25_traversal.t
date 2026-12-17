@@ -11,7 +11,7 @@ use Cwd;
 use File::Basename qw(fileparse);
 use File::Spec;
 use File::Path qw(make_path);
-use Test::More tests => 55;
+use Test::More tests => 68;
 
 use Archive::Zip qw(:ERROR_CODES);
 
@@ -245,4 +245,78 @@ ok(chdir testPath('nested'), "Working directory changed");
 for my $dest (qw(../nested/extract/path extract/../extract/path extract/path/../path)) {
     $ret = eval { $zip->extractTree({ zipName => $dest }) };
     azok($ret, "Tree extraction to $dest passed");
+}
+
+# Case 5: absolute member names must not be extracted to that absolute path
+# when extractMember() or extractMemberWithoutPaths() is used without a local
+# name. Reported by Indra Setiawan against 1.68.
+ok(chdir $init_cwd, "Working directory restored");
+testDirInit('absolute/cwd') or BAIL_OUT("Failed to create directory: $!");
+testDirInit('absolute/outside') or BAIL_OUT("Failed to create directory: $!");
+ok(chdir testPath('absolute/cwd'), "Working directory changed");
+{
+    my $outside = File::Spec->rel2abs(testPath('absolute/outside', PATH_ABS));
+    my $inside  = File::Spec->rel2abs('inside');
+    (my $outside_zip = File::Spec->catfile($outside, 'pwned.txt')) =~ s{\\}{/}g;
+    (my $inside_zip  = File::Spec->catfile($inside,  'pwned.txt')) =~ s{\\}{/}g;
+
+    for my $case ([$outside_zip, 'outside the working directory'],
+                  [$inside_zip,  'inside the working directory']) {
+        my ($memberName, $where) = @$case;
+        my $target = Archive::Zip::_asLocalName($memberName);
+        $existed = -e $target;
+        $zip = Archive::Zip->new();
+        my $member = $zip->addString('PWNED', 'x.txt');
+        $member->fileName($memberName);
+
+        $ret = eval { $zip->extractMember($member) };
+        azis($ret, AZ_ERROR, qr/Could not extract .* safely: absolute paths are not allowed/,
+             "extractMember() refuses absolute member name $where");
+        SKIP: {
+            skip 'Target existed before the test', 1 if $existed;
+            ok(! -e $target, "Absolute target $where was not created");
+        }
+    }
+
+    # Drive-qualified names only mean something on DOS-like systems.
+    SKIP: {
+        skip 'Volume names apply only to DOS-like systems', 2
+          unless $^O =~ /^(MSWin32|cygwin|dos|os2)$/;
+        for my $memberName ('C:pwned.txt', 'C:/pwned.txt') {
+            $zip = Archive::Zip->new();
+            my $member = $zip->addString('PWNED', 'x.txt');
+            $member->fileName($memberName);
+            $ret = eval { $zip->extractMember($member) };
+            azis($ret, AZ_ERROR, qr/absolute paths are not allowed/,
+                 "extractMember() refuses volume-qualified name $memberName");
+        }
+    }
+
+    # An explicit local name is the caller's choice and is still honoured.
+    $zip = Archive::Zip->new();
+    my $member = $zip->addString('OK', 'x.txt');
+    $member->fileName($outside_zip);
+    my $explicit = File::Spec->catfile($outside, 'explicit.txt');
+    $ret = eval { $zip->extractMember($member, $explicit) };
+    azok($ret, 'extractMember() with an explicit local name passed');
+    ok(-e $explicit, 'Explicitly named file created');
+    ok(unlink($explicit), 'Explicitly named file removed');
+
+    # extractTree() keeps an absolute member name under the destination.
+    $zip = Archive::Zip->new();
+    $member = $zip->addString('OK', 'x.txt');
+    $member->fileName($outside_zip);
+    $ret = eval { $zip->extractTree('', 'tree') };
+    if ($^O =~ /^(MSWin32|cygwin|dos|os2)$/) {
+        # A drive-qualified name such as D:/x cannot be created under the
+        # destination, so extraction fails; what matters is that it does not
+        # escape the destination.
+        note("extractTree() on this platform: " . (defined $ret ? "status $ret" : "died: $@"));
+        pass('extractTree() with a volume-qualified member name did not succeed outside the destination');
+    }
+    else {
+        azok($ret, 'extractTree() with an absolute member name passed');
+    }
+    ok(! -e Archive::Zip::_asLocalName($outside_zip),
+       'extractTree() did not write to the absolute path');
 }
