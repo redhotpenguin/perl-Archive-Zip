@@ -16,7 +16,7 @@ use common;
 
 # Test symbolic link extraction
 
-if (require IO::String) {
+if (eval { require IO::String; 1 }) {
     plan(tests => 6);
 } else {
     plan(skip_all => 'IO::String not installed.');
