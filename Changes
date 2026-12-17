@@ -26,6 +26,10 @@ Revision history for Perl extension Archive-Zip
       Windows-like platforms (CI: Windows, Perl 5.24 to 5.32).
     - extractTree() is unchanged: it already keeps absolute member names
       under the destination.
+    - Known issue, not new: on Windows, extractTree() dies rather than
+      returning an error for a member name with a drive letter (e.g.
+      "D:/x"), because the result cannot be created under the
+      destination. Nothing is written outside the destination.
 
     AI assistance
     - Claude Opus 5.5 (Anthropic), running in Claude Code under the
