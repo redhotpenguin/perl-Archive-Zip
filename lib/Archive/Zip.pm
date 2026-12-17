@@ -15,7 +15,7 @@ use overload            ();
 use vars qw( $VERSION @ISA );
 
 BEGIN {
-    $VERSION = '1.68';
+    $VERSION = '1.69';
 
     require Exporter;
     @ISA = qw( Exporter );
@@ -1492,7 +1492,7 @@ using read and overwrite methods.
 Read zip using in-memory data (recursable):
 
     open my $fh, "<", "archive.zip" or die $!;
-    my $zip_data = do { local $.; <$fh> };
+    my $zip_data = do { local $/; <$fh> };
     my $zip = Archive::Zip->new;
     open my $dh, "+<", \$zip_data;
     $zip->readFromFileHandle ($dh);
@@ -1501,7 +1501,7 @@ Using IO::String
 
     # Slurp file into string
     open my $fh, "<", "archive.zip" or die $!;
-    my $zip_data = do { local $.; <$fh> };
+    my $zip_data = do { local $/; <$fh> };
     close $fh;
     # Create IO::String handle
     my $dataFH = IO::String->new($zip_data);

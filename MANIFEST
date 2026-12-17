@@ -1,4 +1,5 @@
 Changes
+examples/avoidOpens.pl
 examples/calcSizes.pl
 examples/copy.pl
 examples/extract.pl
@@ -30,6 +31,7 @@ lib/Archive/Zip/NewFileMember.pm
 lib/Archive/Zip/StringMember.pm
 lib/Archive/Zip/Tree.pm
 lib/Archive/Zip/ZipFileMember.pm
+LICENSE
 Makefile.PL
 MANIFEST			This list of files
 MANIFEST.SKIP
@@ -61,8 +63,10 @@ t/23_closed_handle.t
 t/24_unicode_win32.t
 t/25_traversal.t
 t/26_bzip2.t
+t/26_filename_object.t
 t/27_symlinks.t
 t/28_zip64_unsupported.t
+t/29_io_string.t
 t/common.pm
 t/data/bad_github11.zip
 t/data/bzip.zip

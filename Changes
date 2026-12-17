@@ -1,8 +1,86 @@
 Revision history for Perl extension Archive-Zip
 
-    - Do not load modules from unsafe directories in script/crc32
-      (PR #43, Nicolas R)
-    - Wrap undef and constants in C<> in POD (PR #40, Renee)
+1.69 Wed 16 Dec 2026
+    Bug fixes
+    - Path-safety checks in extractTree() now apply only to the part of
+      the path below the destination, so a destination that contains
+      ".." or passes through a symbolic link is accepted
+      (PR #99, Matt Schreiber)
+    - Members whose data descriptor reports an uncompressed size of 0
+      keep the size from the central directory; some writers set the
+      data-descriptor bit without filling in the descriptor
+      (PR #105, Mithun Bhattacharya)
+    - readFromFileHandle() no longer closes the caller's file handle
+      after reading the central directory (PR #109, Ben Martin)
+    - Local file headers are written with the same general-purpose bit
+      flags (compression level, UTF-8) as the central directory
+      (PR #85, pmqs)
+    - Filenames passed as objects with overloaded stringification
+      (e.g. Path::Tiny, Path::Class) are treated as filenames, not
+      file handles (PR #44, Smylers)
+    - "No member named ..." error message now includes the member name
+      (PR #72, Emmanuel Dupuis)
+    - script/crc32 no longer adds blib/lib and lib (relative to the
+      current directory) to @INC (PR #43, Nicolas R)
+
+    Documentation
+    - Added examples/avoidOpens.pl and documented using
+      readFromFileHandle() with in-memory data and IO::String
+      (PR #102, Peter (Stig) Edwards; PR #109, Ben Martin)
+    - Fixed the slurp idiom in the readFromFileHandle() examples
+      (local $/, not local $.)
+    - Wrapped undef and constants in C<> throughout the POD
+      (PR #40, Renee)
+    - Restored the LICENSE file (PR #95, Michael R. Davis)
+
+    Build, packaging and tests
+    - Minimum Perl version is now 5.010 (PR #107, Mithun Bhattacharya);
+      MIN_PERL_VERSION in the distribution metadata now says so too
+    - Added GitHub Actions CI for Linux, macOS and Windows, with
+      shuffled test runs (PR #76, PR #80, pmqs)
+    - t/29_io_string.t is skipped when IO::String is not installed
+      (it previously failed)
+    - Added LICENSE, examples/avoidOpens.pl, t/26_filename_object.t and
+      t/29_io_string.t to MANIFEST; they were missing from the tarball
+
+    Upgrade risks
+    - Perl 5.6 and 5.8 are no longer supported. CPAN clients on those
+      Perls will refuse to install this release.
+    - extractMember() without an explicit target name now refuses a
+      member whose stored name is an absolute path outside the current
+      directory (1.68 extracted it to that absolute path). This is
+      stricter and safer, but code that relied on extracting absolute
+      member paths will now get AZ_ERROR. Passing an explicit target
+      name is not affected.
+    - extractTree() now accepts a destination that contains ".." or
+      passes through a symbolic link (1.68 rejected these). Member
+      names are still checked: ".." and symbolic links below the
+      destination are still refused. This touches the code fixed for
+      CVE-2018-10860, so please report any extraction regressions.
+    - Objects that overload stringification and are also file handles
+      (notably File::Temp objects) are now opened by name rather than
+      used as handles by read() and writeToFileNamed(). The same file
+      is read or written, but through a new handle.
+    - readFromFileHandle() leaves the handle open. Members read through
+      it keep using that handle, so do not close it while the archive
+      is in use.
+    - Local file headers may have different bit flags than 1.68 wrote,
+      so archives are no longer byte-identical to 1.68 output.
+    - Zip files whose data descriptor really does report a size of 0
+      now keep the central-directory size instead.
+
+    AI assistance
+    - Claude Opus 5.5 (Anthropic), running in Claude Code under the
+      maintainer's direction, was used to:
+      . review the open pull requests (#21, #32, #40, #43) against master
+        and recommend what to merge or close
+      . cherry-pick the script/crc32 part of PR #43, resolve the Changes
+        conflict, and draft the closing comments for #21, #40 and #43
+      . diagnose the CI failure in t/29_io_string.t and write the fix
+      . prepare this release: version bumps, MANIFEST and
+        MIN_PERL_VERSION fixes, the POD slurp fix, a 1.68-vs-1.69
+        comparison of extraction behaviour, and this Changes entry
+      All changes were reviewed by the maintainer before merging.
 
 1.68 Thr 12 Mar 2020
     - Switched to GitHub as issue tracker

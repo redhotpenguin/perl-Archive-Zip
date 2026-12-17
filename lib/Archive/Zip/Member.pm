@@ -6,7 +6,7 @@ use strict;
 use vars qw( $VERSION @ISA );
 
 BEGIN {
-    $VERSION = '1.68';
+    $VERSION = '1.69';
     @ISA     = qw( Archive::Zip );
 
     if ($^O eq 'MSWin32') {

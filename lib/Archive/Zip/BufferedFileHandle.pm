@@ -13,7 +13,7 @@ use Carp;
 use vars qw{$VERSION};
 
 BEGIN {
-    $VERSION = '1.68';
+    $VERSION = '1.69';
     $VERSION = eval $VERSION;
 }
 
