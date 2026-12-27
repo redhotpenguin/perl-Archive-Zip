@@ -1397,7 +1397,10 @@ sub _writeData {
     my $self     = shift;
     my $fhOrName = shift;
 
-    if ($self->isSymbolicLink() && OS_SUPPORTS_SYMLINK) {
+    # Only "extract" a symbolic link when given a link name.  When given a
+    # file handle (e.g. while writing an archive), the link target is
+    # written as ordinary member data.
+    if ($self->isSymbolicLink() && OS_SUPPORTS_SYMLINK && !ref($fhOrName)) {
         my $chunkSize = $Archive::Zip::ChunkSize;
         my ($outRef, $status) = $self->readChunk($chunkSize);
         symlink($$outRef, $fhOrName)
