@@ -262,22 +262,17 @@ sub getline {
     my $preserve_line_ending;
     if (ref $argref eq 'HASH') {
         $preserve_line_ending = $argref->{'preserve_line_ending'};
-        $sep =~ s/\\([^A-Za-z_0-9])+/$1/g;
     }
 
     for (; ;) {
         if (   $sep
             && defined($self->{buffer})
-            && $self->{buffer} =~ s/^(.*?)$sep//s) {
-            my $line = $1;
+            && $self->{buffer} =~ s/^(.*?)($sep)//s) {
+            my ($line, $ending) = ($1, $2);
             $self->{line_no}++;
-            if ($preserve_line_ending) {
-                return $line . $sep;
-            } else {
-                return $line;
-            }
+            return $preserve_line_ending ? $line . $ending : $line;
         } elsif ($self->{at_end}) {
-            $self->{line_no}++ if $self->{buffer};
+            $self->{line_no}++ if defined($self->{buffer}) && length($self->{buffer});
             return delete $self->{buffer};
         }
         my ($temp, $status) = $self->{member}->readChunk($size);

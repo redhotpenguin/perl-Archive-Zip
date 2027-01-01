@@ -7,7 +7,7 @@ use strict;
 
 BEGIN { $^W = 1; }
 
-use Test::More tests => 15;
+use Test::More tests => 74;
 
 use Archive::Zip qw();
 use Archive::Zip::MemberRead;
@@ -125,4 +125,71 @@ my $zip;
 
     is($fh->getline(), norm_nl("Line\nTwo"),
         "Testing the second \"line\" in a both set read.");
+}
+
+{
+    for my $sep ('.', '[', '(', '.[') {
+        my $sample = join($sep, 'a', 'b', 'c');
+        for my $mode (
+            ['default', [], 0],
+            ['empty options', [{}], 0],
+            ['strip ending', [{preserve_line_ending => 0}], 0],
+            ['keep ending', [{preserve_line_ending => 1}], 1]
+          ) {
+            my ($name, $args, $keep) = @$mode;
+            my $label = "$sep separator, $name";
+            my $archive = Archive::Zip->new();
+            my $fh = $archive->addString($sample, 'records.txt')->readFileHandle();
+            $fh->input_record_separator($sep);
+            $fh->buffer_size(2);
+            my @lines;
+            my $ok = eval {
+                while (defined(my $line = $fh->getline(@$args))) {
+                    push @lines, $line;
+                }
+                1;
+            };
+            ok($ok, "$label: read without error") or diag($@);
+            is_deeply(
+                \@lines,
+                [$keep ? "a$sep" : 'a', $keep ? "b$sep" : 'b', 'c'],
+                "$label: literal records"
+            );
+            is($fh->input_line_number(), 3, "$label: line count");
+            $fh->close();
+        }
+    }
+}
+
+{
+    my $archive = Archive::Zip->new();
+    my $fh = $archive->addString(norm_nl("first\n\n\nsecond"), 'paragraphs.txt')->readFileHandle();
+    $fh->input_record_separator('');
+    is($fh->getline({preserve_line_ending => 1}), norm_nl("first\n\n\n"),
+        'Preserve the actual paragraph separator');
+    is($fh->getline({preserve_line_ending => 1}), 'second', 'Final paragraph');
+    is($fh->getline({preserve_line_ending => 1}), undef, 'End of paragraphs');
+    is($fh->input_line_number(), 2, 'Paragraph count');
+    $fh->close();
+}
+
+{
+    my $archive = Archive::Zip->new();
+    my $fh = $archive->addString(norm_nl("first\n0"), 'zero.txt')->readFileHandle();
+    is($fh->getline(), 'first', 'First line');
+    is($fh->getline(), '0', 'Final unterminated zero');
+    is($fh->input_line_number(), 2, 'Zero counts as a line');
+    is($fh->getline(), undef, 'End after zero');
+    $fh->close();
+}
+
+{
+    my $archive = Archive::Zip->new();
+    my $data = norm_nl("first\nsecond");
+    my $fh = $archive->addString($data, 'whole.txt')->readFileHandle();
+    $fh->input_record_separator(undef);
+    is($fh->getline({preserve_line_ending => 1}), $data, 'Slurp with options');
+    is($fh->input_line_number(), 1, 'Slurped record count');
+    is($fh->getline({preserve_line_ending => 1}), undef, 'End after slurp');
+    $fh->close();
 }
