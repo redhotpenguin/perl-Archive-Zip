@@ -7,7 +7,7 @@ use strict;
 
 BEGIN { $^W = 1; }
 
-use Test::More tests => 74;
+use Test::More tests => 110;
 
 use Archive::Zip qw();
 use Archive::Zip::MemberRead;
@@ -192,4 +192,43 @@ my $zip;
     is($fh->input_line_number(), 1, 'Slurped record count');
     is($fh->getline({preserve_line_ending => 1}), undef, 'End after slurp');
     $fh->close();
+}
+
+
+{
+    local $/ = "\n";
+    Archive::Zip::MemberRead->setLineEnd("\r\n");
+    for my $endings (
+        ['LF', "\n", "\n"],
+        ['CRLF', "\r\n", "\r\n"],
+        ['mixed', "\r\n", "\n"]
+      ) {
+        my ($name, $first, $second) = @$endings;
+        for my $explicit (0, 1) {
+            for my $mode (
+                ['default', [], 0],
+                ['strip ending', [{preserve_line_ending => 0}], 0],
+                ['keep ending', [{preserve_line_ending => 1}], 1]
+              ) {
+                my ($mode_name, $args, $keep) = @$mode;
+                my $label = "$name newline, " . ($explicit ? 'explicit' : 'implicit') . ", $mode_name";
+                my $archive = Archive::Zip->new();
+                my $fh = $archive->addString("a${first}b${second}c", 'newlines.txt')->readFileHandle();
+                $fh->input_record_separator("\n") if $explicit;
+                $fh->buffer_size(1);
+                my @lines;
+                while (defined(my $line = $fh->getline(@$args))) {
+                    push @lines, $line;
+                }
+                is_deeply(
+                    \@lines,
+                    [$keep ? "a$first" : 'a', $keep ? "b$second" : 'b', 'c'],
+                    "$label: actual records"
+                );
+                is($fh->input_line_number(), 3, "$label: line count");
+                $fh->close();
+            }
+        }
+    }
+    Archive::Zip::MemberRead->setLineEnd($nl);
 }
