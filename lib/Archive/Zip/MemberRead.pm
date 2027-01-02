@@ -116,7 +116,8 @@ sub set_compression {
 =item setLineEnd(expr)
 
 Set the line end character to use. This is set to \n by default
-except on Windows systems where it is set to \r\n. You will
+except on Windows systems where it is set to \r\n. With \r\n,
+a newline record separator matches either LF or CRLF. You will
 only need to set this on systems which are not Windows or Unix
 based and require a line end different from \n.
 This is a class method so call as C<Archive::Zip::MemberRead>->C<setLineEnd($nl)>
@@ -187,6 +188,8 @@ sub _sep_as_re {
     if (defined $sep) {
         if ($sep eq '') {
             return "(?:$nl){2,}";
+        } elsif ($nl eq "\r\n" && $sep eq "\n") {
+            return '\r?\n';
         } else {
             $sep =~ s/\n/$nl/og;
             return quotemeta $sep;
