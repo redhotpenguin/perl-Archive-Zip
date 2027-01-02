@@ -35,12 +35,7 @@ my ($line, $not_ok, $ret, $buffer);
 while (defined($line = $fh->getline())) {
     $not_ok = 1 if ($line ne $data[$fh->input_line_number() - 1]);
 }
-SKIP: {
-    if ($^O eq 'MSWin32') {
-        skip("Ignoring failing test on Win32", 1);
-    }
-    ok(!$not_ok);
-}
+ok(!$not_ok, 'Read LF-only records');
 
 my $member_read = Archive::Zip::MemberRead->new($zip, 'string.txt');
 $line = $member_read->getline({'preserve_line_ending' => 1});
